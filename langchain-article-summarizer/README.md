@@ -56,8 +56,12 @@ langChain/
 ├── langChain.py
 ├── .env
 ├── .gitignore
-└── README.md
+├── README.md
+└── output/
+    └── langchain-output.png
 ```
+
+> **Note:** `.env` should exist locally but should not be committed to Git.
 
 ## How It Works
 
@@ -67,6 +71,7 @@ The application uses `python-dotenv` to load the Groq API key from `.env`.
 
 ```python
 import os
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -130,7 +135,7 @@ This makes the final result easy to print or use elsewhere in an application.
 
 ### 5. Build the LangChain Pipeline
 
-The main LangChain concept demonstrated by this project is **LCEL**.
+The main LangChain concept demonstrated by this project is **LCEL (LangChain Expression Language)**.
 
 ```python
 chain = prompt | llm | parser
@@ -182,45 +187,235 @@ by connecting LLMs to external data, enabling multi-step reasoning, and
 providing tools for prompt management, output parsing, and agent orchestration.
 ```
 
-## Demo/ Output
+## Demo / Output
 
 The application successfully generates a concise summary of the article using the LangChain pipeline.
 
 ![LangChain Article Summarizer Output](output/langchain-output.png)
 
-## Installation
+## Local Setup
 
-### 1. Create/activate your Python environment
+Follow these steps to run the project locally.
 
-Make sure you are using the Python environment where the project dependencies will be installed.
+### Prerequisites
 
-### 2. Install dependencies
+Make sure you have:
+
+- Python 3.13+
+- pip
+- A Groq API key
+
+This project was developed and tested using:
+
+```text
+Python 3.13
+macOS
+Anaconda Python environment
+```
+
+### 1. Clone the Repository
+
+```bash
+git clone <your-repository-url>
+cd langChain
+```
+
+### 2. Verify Python
+
+Check the Python version:
+
+```bash
+python --version
+```
+
+Example:
+
+```text
+Python 3.13.x
+```
+
+Check which Python executable is being used:
+
+```bash
+which python
+```
+
+Example:
+
+```text
+/opt/anaconda3/bin/python
+```
+
+> Make sure you install dependencies into the same Python environment that you use to run the application.
+
+### 3. Install Dependencies
+
+Install the required packages:
 
 ```bash
 python -m pip install langchain langchain-core langchain-groq python-dotenv
 ```
 
-### 3. Configure the API key
+The packages provide:
 
-Create a `.env` file:
+| Package          | Purpose                                 |
+| ---------------- | --------------------------------------- |
+| `langchain`      | LangChain framework                     |
+| `langchain-core` | Core LangChain abstractions             |
+| `langchain-groq` | Groq integration for LangChain          |
+| `python-dotenv`  | Loads environment variables from `.env` |
 
-```text
-GROQ_API_KEY=your_groq_api_key
+### 4. Create the Environment File
+
+From the project root:
+
+```bash
+touch .env
 ```
 
-Never commit your `.env` file to Git.
+The project should now contain:
 
-### 4. Add `.env` to `.gitignore`
+```text
+langChain/
+├── langChain.py
+├── README.md
+├── .env
+├── .gitignore
+└── output/
+```
+
+### 5. Add the Groq API Key
+
+Open `.env` and add your API key:
+
+```text
+GROQ_API_KEY=your_groq_api_key_here
+```
+
+Do not hard-code the API key in `langChain.py`.
+
+### 6. Protect the API Key
+
+Make sure `.env` is included in `.gitignore`:
 
 ```text
 .env
 __pycache__/
 ```
 
-### 5. Run the application
+**Never commit your `.env` file or API key to GitHub.**
+
+### 7. Verify the API Key
+
+You can verify that the environment variable is being loaded without printing the actual key:
+
+```bash
+python -c "from dotenv import load_dotenv; import os; load_dotenv(); print(bool(os.getenv('GROQ_API_KEY')))"
+```
+
+Expected output:
+
+```text
+True
+```
+
+### 8. Check Available Groq Models
+
+The model catalog can change over time. The available models for the current API key can be checked directly through the Groq API:
+
+```bash
+python -c "from dotenv import load_dotenv; load_dotenv(); from groq import Groq; client=Groq(); print([m.id for m in client.models.list().data])"
+```
+
+The model used by this project is:
+
+```text
+openai/gpt-oss-20b
+```
+
+It is configured in `langChain.py`:
+
+```python
+llm = ChatGroq(
+    model="openai/gpt-oss-20b",
+    temperature=0,
+    api_key=os.getenv("GROQ_API_KEY"),
+)
+```
+
+> Model availability depends on the current Groq model catalog and API key permissions. If the configured model is no longer available, use one of the models returned by the model-list command and update the `model` value accordingly.
+
+### 9. Run the Application
+
+From the project root:
 
 ```bash
 python langChain.py
+```
+
+Expected behavior:
+
+```text
+LangChain is an open-source, modular framework that streamlines building
+sophisticated language-model applications...
+```
+
+## Troubleshooting
+
+### `ModuleNotFoundError: No module named 'langchain_groq'`
+
+Install the Groq integration:
+
+```bash
+python -m pip install langchain-groq
+```
+
+### `The api_key client option must be set`
+
+Check that:
+
+1. `.env` exists in the project root.
+2. `.env` contains `GROQ_API_KEY`.
+3. `load_dotenv()` is called before creating `ChatGroq`.
+4. You are running the same Python environment where `python-dotenv` is installed.
+
+Example:
+
+```python
+from dotenv import load_dotenv
+
+load_dotenv()
+```
+
+### `model_not_found`
+
+The configured model may not be available to your current Groq API key.
+
+Check the available models:
+
+```bash
+python -c "from dotenv import load_dotenv; load_dotenv(); from groq import Groq; client=Groq(); print([m.id for m in client.models.list().data])"
+```
+
+Then update:
+
+```python
+model="your-available-model"
+```
+
+### Python is using the wrong environment
+
+Check:
+
+```bash
+which python
+python --version
+```
+
+Then make sure the dependencies are installed using that same interpreter:
+
+```bash
+python -m pip install langchain langchain-core langchain-groq python-dotenv
 ```
 
 ## Important Note About the Model
@@ -243,6 +438,7 @@ The available models were checked directly through the Groq API:
 
 ```python
 from dotenv import load_dotenv
+
 load_dotenv()
 
 from groq import Groq
@@ -258,7 +454,9 @@ The project therefore uses:
 openai/gpt-oss-20b
 ```
 
-This demonstrates an important practical lesson: **LLM model availability can change over time, so model names from older tutorials should not be assumed to still be available.**
+This demonstrates an important practical lesson:
+
+> **LLM model availability can change over time, so model names from older tutorials should not be assumed to still be available.**
 
 ## Key LangChain Concepts
 
@@ -322,6 +520,20 @@ Final Result
 
 This is intentionally a small project. The goal is to understand the fundamental LangChain abstractions before introducing more advanced concepts.
 
+## Learning Outcomes
+
+After completing this project, I understand:
+
+- How to connect LangChain to an external LLM provider
+- How to configure an LLM using environment variables
+- How `PromptTemplate` works
+- How to pass dynamic input into a prompt
+- How `StrOutputParser` processes model output
+- How LCEL connects multiple LangChain components
+- How `.invoke()` executes a chain
+- How to inspect the models available to a Groq API key
+- Why LLM model availability can affect application code
+
 ## Next Steps
 
 The next stage of this learning project is to expand from a simple LLM chain into a **RAG application**.
@@ -371,6 +583,6 @@ The focus is not simply on using LangChain APIs, but on understanding the underl
 - How LLMs integrate with external services
 - How these concepts eventually lead to RAG and agentic AI systems
 
-## Learning Reference:
+## Learning Reference
 
-- What is LangChain? (Explained In 2 minutes): https://youtu.be/vwlRzUddey4
+- **What is LangChain? (Explained In 2 minutes)** — https://youtu.be/vwlRzUddey4
